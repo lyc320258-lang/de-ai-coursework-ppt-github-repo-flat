@@ -1,66 +1,76 @@
 # de-ai-coursework-ppt — 去 AI 感课程作业 PPT
 
-一个通用的 Agent Skill（标准 `SKILL.md` 格式），专门解决大学生用 AI 生成课程作业 PPT 时“一眼 AI 感”的问题：全篇同一版式、紫蓝渐变、图标＋短句卡片阵列、空洞套话标题、配图与内容无关、行距忽宽忽窄、行间空一大块……
+用于中文大学课程作业 PPT 的 Agent Skill：创建、优化或只做诊断，改善空泛表达、重复模板、证据不足和可读性。保留原稿内容及教师要求，不把配色、句式或版式当作 AI 来源证明。
 
-它要求 agent **先逐页诊断，再按内容层 / 结构层 / 视觉层三层动手改，最后用量化质检脚本＋逐页渲染目检收尾**，而不是换一套模板了事。
+## 使用方式
 
-## 核心规则（节选）
+把此仓库链接及以下指令发给支持安装 skill 的 agent：
 
-- 标题写成结论句，不用“市场分析”“总结与展望”这类主题标签
-- 不编造：缺课程名称、姓名、学号等信息时留占位符，并列出待补清单
-- 设计系统先行：字体两套封顶、文字色 ≤6 个 token、版式原型轮换
-- **逐页适配**：字号、行距按每页实际内容量浮动；正文行距 1.15–1.3 倍，任何两行文字之间不出现超过约 1.5 倍行距的大块空白，禁用空行/空段落撑版面
-- 保留原稿实质内容与图片；改完必须渲染逐页看图，确认无溢出、遮挡、错位才交付
+> 从这个仓库安装 de-ai-coursework-ppt：将仓库内同名文件夹放入你的 skills 目录。不要把整个仓库目录当作 skill。
 
-## 让 agent 自动安装（推荐）
+也可将 `de-ai-coursework-ppt/` 整个文件夹复制到当前 agent 的技能目录。例如 Codex 用户级 `~/.codex/skills/` 或项目级 `.agents/skills/`；其他工具按其安装文档选择目录。重新加载技能或新开会话。
 
-把这个仓库地址发给任何有代码执行能力的 agent（Claude Code、Codex、DeepSeek Harness、Muse 等），并这样说：
+示例请求：
 
-> 帮我从 GitHub 安装这个 skill：把仓库里的 `de-ai-coursework-ppt` 文件夹下载到你的 skills 目录，装好后告诉我。
+- “只诊断这份 PPT，列出问题和证据，不修改文件。”
+- “优化第 3–5 页措辞，保留图片、数据、页数和其他页面。”
+- “按这些材料制作 8 页课堂汇报，5 分钟，附来源与备注。”
+- “优化整份阅读稿，先诊断后改，运行 reading 配置检查并逐页渲染。”
 
-agent 会自己完成下载与放置。装好后这样使用：
+优先提供实际材料、评分标准、时长、页数和使用场景。姓名、学号、教师等信息只在任务需要时提供。
 
-> 用 de-ai-coursework-ppt 优化这份作业 PPT（文件路径：xxx.pptx）。课程是《××》，汇报人××、学号××、指导教师××。先逐页诊断再改，改完跑 slop_check.py 并渲染逐页检查。
+## 环境
 
-## 手动安装
+- 质检：Python 3.9+，`python -m pip install -r requirements.txt`。
+- 编辑：可使用环境已有的 PPTX 工具。
+- 正式成品需要逐页视觉复核：PowerPoint、LibreOffice 或其他可用渲染服务均可；PDF 路径还需转图及图片查看能力。
+- 无法渲染时只能标记为未完成视觉验收的草稿。纯聊天环境可以参考文字规则，但不能声称运行过脚本或看过渲染图。
 
-把仓库中的 `de-ai-coursework-ppt/` 整个文件夹复制到对应 agent 的 skills 目录：
+## 静态质检
 
-| Agent | 目录 |
-|---|---|
-| Claude Code | `~/.claude/skills/` 或项目 `.claude/skills/` |
-| Codex | `~/.codex/skills/` 或项目 `.agents/skills/` |
-| DeepSeek Harness (dsh) | `~/.dsh/skills/` 或项目 `.dsh/skills/`、`.agents/skills/` |
-| Muse | `~/workspace/custom-skills/` |
-| 其他支持 Agent Skills 的 agent | 其文档指定的 skills 目录 |
+```bash
+python de-ai-coursework-ppt/scripts/slop_check.py deck.pptx --profile projection
+python de-ai-coursework-ppt/scripts/slop_check.py deck.pptx --profile reading --json --output report.json
+python de-ai-coursework-ppt/scripts/slop_check.py deck.pptx --roles roles.json --strict
+```
 
-放好后新开一个会话即可生效。不支持 skill 机制的纯聊天型 agent，可将 `SKILL.md` 全文粘贴为指令使用（只能用文字规则，无法跑脚本与渲染检查）。
+支持普通文本、表格及嵌套组合；统计常见显式/继承字体、字号和主题色，并报告未解析属性。按标题、正文、图注、来源与页脚使用不同规则；角色可手工覆盖。详细参数、计数口径、覆盖限制及角色示例见 [质检方法](de-ai-coursework-ppt/references/quality-check.md)。
 
-## 环境要求（供 agent 执行时使用）
+默认检查完成返回 0；`--strict` 在存在 error 时返回 1；执行/参数错误返回 2。警告和人工复核项不会使 strict 失败。**返回 0 不代表通过视觉或内容验收。**
 
-- Python 3 + `pip install python-pptx`（质检脚本 `scripts/slop_check.py` 仅依赖它）
-- LibreOffice（可选，用于交付前把 PPT 逐页转图目检）
+## 核心原则
+
+不编造事实、引用、调研和个人经历；不因“去 AI 感”覆盖教师要求、固定页数或用户指定风格。颜色、留白和结构服从内容，而非强制禁用某种样式。原稿论点、数据、图片及备注有保留记录，正式交付须核对来源和逐页视觉效果。
 
 ## 仓库结构
 
+```text
+de-ai-coursework-ppt/
+  SKILL.md
+  references/
+    ai-tells-checklist.md
+    design-system.md
+    rewrite-patterns.md
+    quality-check.md
+  scripts/slop_check.py
+tests/test_slop_check.py
+requirements.txt
+CHANGELOG.md
+LICENSE
 ```
-.
-├── README.md
-├── LICENSE
-└── de-ai-coursework-ppt/
-    ├── SKILL.md                        # 主文件：铁律 + 六步流程
-    ├── references/
-    │   ├── ai-tells-checklist.md       # AI 感信号全清单（含判定标准）
-    │   ├── design-system.md            # 色板/字体/字号/逐页适配/版式细则
-    │   └── rewrite-patterns.md         # 中文套话改写对照表
-    └── scripts/
-        └── slop_check.py               # 量化质检：字体、颜色、字号、字数、套话、行距/段距/空段落
+
+## 回归测试
+
+```bash
+python -m unittest discover -s tests -v
 ```
 
-## 设计来源
+测试动态生成临时 PPTX，覆盖表格、组合、格式继承、主题色、文字角色、阈值、待补内容和命令行行为，不将测试文件写入 skill 目录。测试通过不等于完整改稿流程已经过视觉验收。
 
-本 skill 调研并整合了 GitHub 上多个公开 PPT skill 的优点（结论句标题、先定设计系统、渲染目检 QA、量化 slop check 等做法），并针对中文课程作业场景重写。详细出处见 SKILL.md 与 references。
+变更详见 [CHANGELOG.md](CHANGELOG.md)。
 
-## License
+## 来源与许可
 
-MIT
+本仓库的代码与技能文本按 MIT 许可提供。引用第三方代码、资料或素材时，应记录准确链接、使用范围和对应许可；仓库许可不替代第三方素材的使用条件。
+
+使用者仍应遵守课程的引用及 AI 使用披露要求。
